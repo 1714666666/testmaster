@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>题目数据调试工具</title>
+    <link rel="stylesheet" href="css/style.css">
+    <style>
+        .debug-container { max-width: 1200px; margin: 0 auto; padding: 20px; }
+        .debug-section { border: 1px solid #ddd; padding: 20px; margin: 20px 0; border-radius: 8px; }
+        .question-item { background: #f8f9fa; padding: 15px; margin: 10px 0; border-radius: 8px; border-left: 4px solid #007bff; }
+        .question-type { font-weight: bold; color: #007bff; }
+        .question-data { font-family: monospace; background: #f1f1f1; padding: 10px; border-radius: 4px; margin: 10px 0; overflow-x: auto; }
+        .error { color: #dc3545; background: #f8d7da; padding: 10px; border-radius: 4px; margin: 10px 0; }
+        .success { color: #155724; background: #d4edda; padding: 10px; border-radius: 4px; margin: 10px 0; }
+        .warning { color: #856404; background: #fff3cd; padding: 10px; border-radius: 4px; margin: 10px 0; }
+    </style>
+</head>
+<body>
+    <div class="debug-container">
+        <h1>题目数据调试工具</h1>
+        
+        <div class="debug-section">
+            <h3>🔍 当前题目统计</h3>
+            <div id="questionStats"></div>
+        </div>
+        
+        <div class="debug-section">
+            <h3>📋 所有题目列表</h3>
+            <button class="btn btn-primary" onclick="loadQuestions()">加载题目数据</button>
+            <button class="btn btn-secondary" onclick="fixFillQuestions()">修复填空题类型</button>
+            <div id="questionsList"></div>
+        </div>
+        
+        <div class="debug-section">
+            <h3>🧪 测试填空题渲染</h3>
+            <button class="btn btn-success" onclick="testFillRendering()">测试渲染</button>
+            <div id="renderTest"></div>
+        </div>
+    </div>
+
+    <script src="js/data.js"></script>
+    <script src="js/utils.js"></script>
+    <script src="js/practice.js"></script>
+    <script>
+        // 初始化数据
+        initializeData();
+        
+        function loadQuestions() {
+            const statsDiv = document.getElementById('questionStats');
+            const listDiv = document.getElementById('questionsList');
+            
+            // 统计信息
+            const typeStats = {};
+            questions.forEach(q => {
+                typeStats[q.type] = (typeStats[q.type] || 0) + 1;
+            });
+            
+            statsDiv.innerHTML = `
+                <div class="success">
+                    <strong>题目总数：</strong>${questions.length}<br>
+                    <strong>类型分布：</strong>${Object.entries(typeStats).map(([type, count]) => `${getQuestionTypeName(type)}: ${count}`).join(', ')}
+                </div>
+            `;
+            
+            // 题目列表
+            let html = '';
+            questions.forEach((question, index) => {
+                const typeClass = question.type === 'fill' ? 'success' : (question.type === 'single' ? 'warning' : '');
+                html += `
+                    <div class="question-item">
+                        <div class="question-type ${typeClass}">
+                            题目 ${index + 1}: ${question.title} 
+                            <span style="background: ${question.type === 'fill' ? '#28a745' : '#ffc107'}; color: white; padding: 2px 8px; border-radius: 4px; font-size: 0.8em;">
+                                ${question.type}
+                            </span>
+                        </div>
+                        <div><strong>内容：</strong>${question.content}</div>
+                        <div><strong>答案：</strong>${JSON.stringify(question.answer)}</div>
+                        <div><strong>选项：</strong>${JSON.stringify(question.options)}</div>
+                        <details>
+                            <summary>完整数据</summary>
+                            <div class="question-data">${JSON.stringify(question, null, 2)}</div>
+                        </details>
+                    </div>
+                `;
+            });
+            
+            listDiv.innerHTML = html;
+        }
+        
+        function fixFillQuestions() {
+            let fixed = 0;
+            
+            questions.forEach(question => {
+                // 检查是否是填空题但类型错误
+                if (question.content && question.content.includes('_____') && question.type !== 'fill') {
+                    console.log(`修复题目: ${question.title}, 原类型: ${question.type} -> fill`);
+                    question.type = 'fill';
+                    
+                    // 确保答案是数组格式
+                    if (typeof question.answer === 'string') {
+                        question.answer = [question.answer];
+                    }
+                    
+                    // 清空选项（填空题不需要选项）
+                    question.options = [];
+                    
+                    fixed++;
+                }
+                
+                // 检查是否有明确标记为填空题的
+                if (question.title && (question.title.includes('填空') || question.content.includes('填入'))) {
+                    if (question.type !== 'fill') {
+                        console.log(`修复题目: ${question.title}, 原类型: ${question.type} -> fill`);
+                        question.type = 'fill';
+                        
+                        // 确保答案是数组格式
+                        if (typeof question.answer === 'string') {
+                            question.answer = [question.answer];
+                        }
+                        
+                        // 清空选项
+                        question.options = [];
+                        
+                        fixed++;
+                    }
+                }
+            });
+            
+            if (fixed > 0) {
+                // 保存修复后的数据
+                saveData();
+                
+                document.getElementById('questionsList').innerHTML = `
+                    <div class="success">
+                        ✅ 已修复 ${fixed} 道填空题的类型设置！请重新加载题目数据查看结果。
+                    </div>
+                `;
+                
+                // 刷新页面数据
+                if (typeof refreshAllPages === 'function') {
+                    refreshAllPages();
+                }
+            } else {
+                document.getElementById('questionsList').innerHTML = `
+                    <div class="warning">
+                        ⚠️ 没有发现需要修复的填空题。
+                    </div>
+                `;
+            }
+        }
+        
+        function testFillRendering() {
+            const testDiv = document.getElementById('renderTest');
+            
+            // 找到填空题进行测试
+            const fillQuestions = questions.filter(q => q.type === 'fill');
+            
+            if (fillQuestions.length === 0) {
+                testDiv.innerHTML = `
+                    <div class="error">
+                        ❌ 没有找到填空题进行测试
+                    </div>
+                `;
+                return;
+            }
+            
+            const testQuestion = fillQuestions[0];
+            
+            try {
+                const rendered = renderFillQuestion(testQuestion, null, true, false);
+                testDiv.innerHTML = `
+                    <div class="success">
+                        ✅ 填空题渲染测试成功！
+                    </div>
+                    <div style="border: 1px solid #ddd; padding: 15px; margin: 10px 0; border-radius: 8px;">
+                        ${rendered}
+                    </div>
+                `;
+            } catch (error) {
+                testDiv.innerHTML = `
+                    <div class="error">
+                        ❌ 填空题渲染测试失败: ${error.message}
+                    </div>
+                `;
+                console.error('渲染测试失败:', error);
+            }
+        }
+        
+        // 页面加载时自动加载题目
+        window.onload = function() {
+            loadQuestions();
+        };
+    </script>
+</body>
+</html>

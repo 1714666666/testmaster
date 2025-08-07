@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>考试结果页面修复测试</title>
+    <link rel="stylesheet" href="css/variables.css">
+    <link rel="stylesheet" href="css/base.css">
+    <link rel="stylesheet" href="css/components.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            max-width: 1000px;
+            margin: 0 auto;
+            padding: 20px;
+            line-height: 1.6;
+        }
+        .test-section {
+            background: #f8f9fa;
+            padding: 20px;
+            margin: 20px 0;
+            border-radius: 8px;
+            border-left: 4px solid #007bff;
+        }
+        .console-output {
+            background: #1e1e1e;
+            color: #d4d4d4;
+            padding: 15px;
+            border-radius: 6px;
+            font-family: 'Courier New', monospace;
+            font-size: 0.9rem;
+            margin: 15px 0;
+            overflow-x: auto;
+        }
+        .error-message {
+            color: #f85149;
+        }
+        .success-message {
+            color: #56d364;
+        }
+        .test-result {
+            padding: 15px;
+            border-radius: 6px;
+            margin: 15px 0;
+        }
+        .test-result.success {
+            background: #d4edda;
+            border: 1px solid #c3e6cb;
+            color: #155724;
+        }
+        .test-result.error {
+            background: #f8d7da;
+            border: 1px solid #f5c6cb;
+            color: #721c24;
+        }
+        button {
+            background: #007bff;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 4px;
+            cursor: pointer;
+            margin: 5px;
+        }
+        button:hover {
+            background: #0056b3;
+        }
+        .code-block {
+            background: #f8f9fa;
+            border: 1px solid #e9ecef;
+            border-radius: 4px;
+            padding: 15px;
+            margin: 15px 0;
+            font-family: 'Courier New', monospace;
+            font-size: 0.9rem;
+        }
+        .mock-question {
+            background: white;
+            border: 1px solid #dee2e6;
+            border-radius: 8px;
+            padding: 20px;
+            margin: 15px 0;
+        }
+        .option {
+            padding: 8px 12px;
+            margin: 5px 0;
+            border: 1px solid #dee2e6;
+            border-radius: 4px;
+            background: #f8f9fa;
+        }
+        .option.selected {
+            background: #e3f2fd;
+            border-color: #2196f3;
+        }
+        .option.correct {
+            background: #e8f5e8;
+            border-color: #4caf50;
+        }
+        .option.incorrect {
+            background: #ffebee;
+            border-color: #f44336;
+        }
+    </style>
+</head>
+<body>
+    <h1>🔧 考试结果页面修复测试</h1>
+    
+    <div class="test-section">
+        <h2>1. 错误描述</h2>
+        <p>之前在考试完成后进入结果页面时，页面不显示内容，控制台输出以下错误：</p>
+        
+        <div class="console-output">
+            <div class="error-message">
+                practice.js:846 Uncaught ReferenceError: compareMultipleAnswers is not defined<br>
+                &nbsp;&nbsp;&nbsp;&nbsp;at practice.js:846:17<br>
+                &nbsp;&nbsp;&nbsp;&nbsp;at Array.forEach (&lt;anonymous&gt;)<br>
+                &nbsp;&nbsp;&nbsp;&nbsp;at generateDetailedReview (practice.js:825:30)<br>
+                &nbsp;&nbsp;&nbsp;&nbsp;at showPracticeResult (practice.js:1180:23)<br>
+                &nbsp;&nbsp;&nbsp;&nbsp;at finishPractice (practice.js:1112:5)<br>
+                &nbsp;&nbsp;&nbsp;&nbsp;at nextQuestion (practice.js:545:9)
+            </div>
+        </div>
+        
+        <h3>问题原因：</h3>
+        <ul>
+            <li>在处理多选题答案比较时调用了未定义的 <code>compareMultipleAnswers()</code> 函数</li>
+            <li>导致考试结果页面无法正常生成和显示</li>
+        </ul>
+    </div>
+
+    <div class="test-section">
+        <h2>2. 修复方案</h2>
+        <p>在 <code>utils.js</code> 中添加了 <code>compareMultipleAnswers</code> 函数：</p>
+        
+        <div class="code-block">
+// 比较多选题答案
+function compareMultipleAnswers(userAnswers, correctAnswers) {
+    if (!Array.isArray(userAnswers) || !Array.isArray(correctAnswers)) {
+        return false;
+    }
+
+    // 如果数量不同，直接返回false
+    if (userAnswers.length !== correctAnswers.length) {
+        return false;
+    }
+
+    // 标准化答案格式并排序比较
+    const normalizeAnswer = (answer) => {
+        if (typeof answer !== 'string') return String(answer);
+        return answer.trim();
+    };
+
+    const normalizedUser = userAnswers.map(normalizeAnswer).sort();
+    const normalizedCorrect = correctAnswers.map(normalizeAnswer).sort();
+
+    // 比较排序后的数组
+    for (let i = 0; i < normalizedUser.length; i++) {
+        if (normalizedUser[i] !== normalizedCorrect[i]) {
+            return false;
+        }
+    }
+
+    return true;
+}
+        </div>
+    </div>
+
+    <div class="test-section">
+        <h2>3. 功能测试</h2>
+        <div id="functionTest">
+            <p>正在测试 compareMultipleAnswers 函数...</p>
+        </div>
+        
+        <button onclick="testCompareMultipleAnswers()">测试多选题答案比较</button>
+        <button onclick="testAllComparisonFunctions()">测试所有比较函数</button>
+    </div>
+
+    <div class="test-section">
+        <h2>4. 模拟考试结果</h2>
+        <p>模拟一个包含多选题的考试结果生成：</p>
+        
+        <div class="mock-question">
+            <h4>多选题示例：软件测试的类型包括哪些？</h4>
+            <div class="option correct">A. 单元测试</div>
+            <div class="option correct">B. 集成测试</div>
+            <div class="option">C. 性能测试</div>
+            <div class="option correct">D. 系统测试</div>
+            
+            <p><strong>正确答案：</strong> A, B, D</p>
+            <p><strong>用户答案：</strong> <span id="userAnswerDisplay">待测试</span></p>
+            <p><strong>比较结果：</strong> <span id="comparisonResult">待测试</span></p>
+        </div>
+        
+        <button onclick="testMockQuestion(['A', 'B', 'D'])">测试正确答案</button>
+        <button onclick="testMockQuestion(['A', 'B'])">测试部分正确</button>
+        <button onclick="testMockQuestion(['D', 'A', 'B'])">测试顺序不同</button>
+        <button onclick="testMockQuestion(['A', 'B', 'C', 'D'])">测试多选错误</button>
+        
+        <div id="mockTestResult"></div>
+    </div>
+
+    <!-- 引入必要的JavaScript文件 -->
+    <script src="js/utils.js"></script>
+    <script src="js/data.js"></script>
+    
+    <script>
+        // 测试 compareMultipleAnswers 函数
+        function testCompareMultipleAnswers() {
+            const functionTest = document.getElementById('functionTest');
+            
+            if (typeof compareMultipleAnswers === 'undefined') {
+                functionTest.innerHTML = `
+                    <div class="test-result error">
+                        <strong>❌ 函数未定义</strong><br>
+                        compareMultipleAnswers 函数仍然未定义，请检查 utils.js 文件。
+                    </div>
+                `;
+                return;
+            }
+
+            // 测试用例
+            const testCases = [
+                {
+                    name: '完全匹配',
+                    user: ['A', 'B', 'C'],
+                    correct: ['A', 'B', 'C'],
+                    expected: true
+                },
+                {
+                    name: '顺序不同但内容相同',
+                    user: ['C', 'A', 'B'],
+                    correct: ['A', 'B', 'C'],
+                    expected: true
+                },
+                {
+                    name: '数量不同',
+                    user: ['A', 'B'],
+                    correct: ['A', 'B', 'C'],
+                    expected: false
+                },
+                {
+                    name: '内容不同',
+                    user: ['A', 'B', 'D'],
+                    correct: ['A', 'B', 'C'],
+                    expected: false
+                },
+                {
+                    name: '空数组',
+                    user: [],
+                    correct: [],
+                    expected: true
+                },
+                {
+                    name: '单选项',
+                    user: ['A'],
+                    correct: ['A'],
+                    expected: true
+                }
+            ];
+
+            let passedTests = 0;
+            const results = testCases.map(testCase => {
+                const result = compareMultipleAnswers(testCase.user, testCase.correct);
+                const passed = result === testCase.expected;
+                if (passed) passedTests++;
+                
+                return `
+                    <div style="margin: 10px 0; padding: 10px; background: ${passed ? '#e8f5e8' : '#ffebee'}; border-radius: 4px;">
+                        <strong>${passed ? '✅' : '❌'} ${testCase.name}</strong><br>
+                        用户答案: [${testCase.user.join(', ')}]<br>
+                        正确答案: [${testCase.correct.join(', ')}]<br>
+                        期望结果: ${testCase.expected}, 实际结果: ${result}
+                    </div>
+                `;
+            }).join('');
+
+            functionTest.innerHTML = `
+                <div class="test-result ${passedTests === testCases.length ? 'success' : 'error'}">
+                    <strong>${passedTests === testCases.length ? '✅' : '❌'} 测试结果: ${passedTests}/${testCases.length} 通过</strong>
+                    ${results}
+                </div>
+            `;
+        }
+
+        function testAllComparisonFunctions() {
+            const functionTest = document.getElementById('functionTest');
+            
+            const functions = [
+                'compareMultipleAnswers',
+                'compareFillAnswers',
+                'compareJudgeAnswers'
+            ];
+            
+            const results = functions.map(funcName => {
+                const exists = typeof window[funcName] === 'function';
+                return `
+                    <div style="margin: 5px 0;">
+                        ${exists ? '✅' : '❌'} ${funcName}: ${exists ? '已定义' : '未定义'}
+                    </div>
+                `;
+            }).join('');
+            
+            functionTest.innerHTML = `
+                <div class="test-result success">
+                    <strong>🔍 比较函数检测结果</strong>
+                    ${results}
+                </div>
+            `;
+        }
+
+        function testMockQuestion(userAnswer) {
+            const correctAnswer = ['A', 'B', 'D'];
+            
+            document.getElementById('userAnswerDisplay').textContent = userAnswer.join(', ');
+            
+            if (typeof compareMultipleAnswers === 'function') {
+                const isCorrect = compareMultipleAnswers(userAnswer, correctAnswer);
+                document.getElementById('comparisonResult').innerHTML = `
+                    <span style="color: ${isCorrect ? '#4caf50' : '#f44336'}; font-weight: bold;">
+                        ${isCorrect ? '✅ 正确' : '❌ 错误'}
+                    </span>
+                `;
+                
+                document.getElementById('mockTestResult').innerHTML = `
+                    <div class="test-result ${isCorrect ? 'success' : 'error'}">
+                        <strong>测试结果：</strong><br>
+                        用户选择: [${userAnswer.join(', ')}]<br>
+                        正确答案: [${correctAnswer.join(', ')}]<br>
+                        比较结果: ${isCorrect ? '正确' : '错误'}
+                    </div>
+                `;
+            } else {
+                document.getElementById('comparisonResult').innerHTML = `
+                    <span style="color: #f44336; font-weight: bold;">❌ 函数未定义</span>
+                `;
+                
+                document.getElementById('mockTestResult').innerHTML = `
+                    <div class="test-result error">
+                        <strong>❌ 无法测试</strong><br>
+                        compareMultipleAnswers 函数未定义
+                    </div>
+                `;
+            }
+        }
+
+        // 页面加载时自动测试
+        window.addEventListener('load', function() {
+            setTimeout(() => {
+                testAllComparisonFunctions();
+            }, 500);
+        });
+    </script>
+</body>
+</html>

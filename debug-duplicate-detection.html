@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>重复检测调试工具</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+            line-height: 1.6;
+        }
+        .debug-section {
+            background: #f8f9fa;
+            padding: 20px;
+            margin: 20px 0;
+            border-radius: 8px;
+            border-left: 4px solid #007bff;
+        }
+        .question-item {
+            background: white;
+            padding: 15px;
+            margin: 10px 0;
+            border-radius: 6px;
+            border: 1px solid #e9ecef;
+        }
+        .duplicate-result {
+            background: #fff3cd;
+            padding: 15px;
+            margin: 10px 0;
+            border-radius: 6px;
+            border: 1px solid #ffeaa7;
+        }
+        button {
+            background: #007bff;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 4px;
+            cursor: pointer;
+            margin: 5px;
+        }
+        button:hover { background: #0056b3; }
+        pre {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 4px;
+            overflow-x: auto;
+            white-space: pre-wrap;
+        }
+        .status {
+            padding: 10px;
+            border-radius: 4px;
+            margin: 10px 0;
+        }
+        .status.success { background: #d4edda; color: #155724; }
+        .status.error { background: #f8d7da; color: #721c24; }
+        .status.warning { background: #fff3cd; color: #856404; }
+    </style>
+</head>
+<body>
+    <h1>🔍 重复检测调试工具</h1>
+    
+    <div class="debug-section">
+        <h2>1. 当前题库状态</h2>
+        <button onclick="loadCurrentQuestions()">加载当前题库</button>
+        <div id="currentQuestionsInfo"></div>
+    </div>
+
+    <div class="debug-section">
+        <h2>2. 模拟导入题目</h2>
+        <textarea id="newQuestionsInput" placeholder="粘贴要导入的题目JSON数据..." style="width: 100%; height: 200px; padding: 10px; border: 1px solid #ccc; border-radius: 4px;"></textarea>
+        <br>
+        <button onclick="parseNewQuestions()">解析新题目</button>
+        <div id="newQuestionsInfo"></div>
+    </div>
+
+    <div class="debug-section">
+        <h2>3. 执行重复检测</h2>
+        <button onclick="runDuplicateDetection()">运行重复检测</button>
+        <div id="duplicateResults"></div>
+    </div>
+
+    <div class="debug-section">
+        <h2>4. 详细调试信息</h2>
+        <div id="debugInfo"></div>
+    </div>
+
+    <script>
+        let currentQuestions = [];
+        let newQuestions = [];
+        let duplicateResults = [];
+
+        // 简化的AI服务
+        class DebugAIService {
+            constructor() {
+                this.baseUrl = 'http://localhost:11434';
+                this.model = 'qwen2:1.5b-instruct';
+            }
+
+            async callOllama(prompt, systemPrompt = '') {
+                const requestBody = {
+                    model: this.model,
+                    prompt: prompt,
+                    system: systemPrompt,
+                    stream: false,
+                    options: {
+                        temperature: 0.3,
+                        top_p: 0.9,
+                        max_tokens: 1000
+                    }
+                };
+
+                const response = await fetch(`${this.baseUrl}/api/generate`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(requestBody)
+                });
+
+                if (!response.ok) {
+                    throw new Error(`API调用失败: ${response.status}`);
+                }
+
+                const data = await response.json();
+                return data.response;
+            }
+
+            parseJSONResponse(response) {
+                try {
+                    const jsonMatch = response.match(/\[[\s\S]*\]|\{[\s\S]*\}/);
+                    if (jsonMatch) {
+                        return JSON.parse(jsonMatch[0]);
+                    }
+                    return [];
+                } catch (error) {
+                    console.error('JSON解析失败:', error);
+                    return [];
+                }
+            }
+
+            async detectDuplicateQuestions(newQuestions, existingQuestions) {
+                const systemPrompt = `你是题目去重检测专家。请分析题目内容的语义相似度，识别重复或高度相似的题目。
+
+重要要求：
+1. 仔细比较每道新题目与已存在题目的相似度
+2. 相似度0.8以上视为重复
+3. 必须返回准确的题目ID
+4. 提供相似的具体原因
+
+返回格式必须是JSON数组：
+[{"newId": "新题目的准确ID", "existingId": "已存在题目的准确ID", "similarity": 0.95, "isDuplicate": true, "reason": "相似原因说明"}]`;
+
+                const prompt = `
+请检测以下新导入题目是否与已存在题目重复：
+
+新导入题目：
+${newQuestions.map(q => `ID: ${q.id}
+标题: ${q.title}
+内容: ${q.content}
+类型: ${q.type}
+---`).join('\n')}
+
+已存在题目：
+${existingQuestions.slice(0, 10).map(q => `ID: ${q.id}
+标题: ${q.title}
+内容: ${q.content}
+类型: ${q.type}
+---`).join('\n')}
+
+请仔细比较内容相似度，相似度0.8以上的视为重复。
+返回JSON数组格式，包含newId、existingId、similarity、reason字段。`;
+
+                console.log('发送给AI的prompt:', prompt);
+                
+                const response = await this.callOllama(prompt, systemPrompt);
+                console.log('AI原始响应:', response);
+                
+                const result = this.parseJSONResponse(response);
+                console.log('解析后的结果:', result);
+                
+                return result;
+            }
+        }
+
+        const debugAI = new DebugAIService();
+
+        function showStatus(elementId, message, type = 'success') {
+            const element = document.getElementById(elementId);
+            element.innerHTML = `<div class="status ${type}">${message}</div>`;
+        }
+
+        function loadCurrentQuestions() {
+            // 模拟从localStorage加载
+            try {
+                const stored = localStorage.getItem('testQuestions');
+                if (stored) {
+                    currentQuestions = JSON.parse(stored);
+                    showStatus('currentQuestionsInfo', 
+                        `✅ 成功加载 ${currentQuestions.length} 道现有题目`, 'success');
+                    
+                    document.getElementById('currentQuestionsInfo').innerHTML += `
+                        <div style="margin-top: 10px;">
+                            ${currentQuestions.slice(0, 3).map(q => `
+                                <div class="question-item">
+                                    <strong>ID:</strong> ${q.id}<br>
+                                    <strong>标题:</strong> ${q.title}<br>
+                                    <strong>内容:</strong> ${q.content ? q.content.substring(0, 100) + '...' : '无'}
+                                </div>
+                            `).join('')}
+                            ${currentQuestions.length > 3 ? `<p>... 还有 ${currentQuestions.length - 3} 道题目</p>` : ''}
+                        </div>
+                    `;
+                } else {
+                    showStatus('currentQuestionsInfo', '⚠️ 未找到现有题库数据', 'warning');
+                }
+            } catch (error) {
+                showStatus('currentQuestionsInfo', `❌ 加载失败: ${error.message}`, 'error');
+            }
+        }
+
+        function parseNewQuestions() {
+            const input = document.getElementById('newQuestionsInput').value.trim();
+            if (!input) {
+                showStatus('newQuestionsInfo', '⚠️ 请输入题目数据', 'warning');
+                return;
+            }
+
+            try {
+                const data = JSON.parse(input);
+                newQuestions = Array.isArray(data) ? data : [data];
+                
+                // 确保每个题目都有ID
+                newQuestions.forEach((q, index) => {
+                    if (!q.id) {
+                        q.id = `new_${Date.now()}_${index}`;
+                    }
+                });
+
+                showStatus('newQuestionsInfo', 
+                    `✅ 成功解析 ${newQuestions.length} 道新题目`, 'success');
+                
+                document.getElementById('newQuestionsInfo').innerHTML += `
+                    <div style="margin-top: 10px;">
+                        ${newQuestions.map(q => `
+                            <div class="question-item">
+                                <strong>ID:</strong> ${q.id}<br>
+                                <strong>标题:</strong> ${q.title}<br>
+                                <strong>内容:</strong> ${q.content ? q.content.substring(0, 100) + '...' : '无'}
+                            </div>
+                        `).join('')}
+                    </div>
+                `;
+            } catch (error) {
+                showStatus('newQuestionsInfo', `❌ 解析失败: ${error.message}`, 'error');
+            }
+        }
+
+        async function runDuplicateDetection() {
+            if (currentQuestions.length === 0) {
+                showStatus('duplicateResults', '⚠️ 请先加载现有题库', 'warning');
+                return;
+            }
+
+            if (newQuestions.length === 0) {
+                showStatus('duplicateResults', '⚠️ 请先解析新题目', 'warning');
+                return;
+            }
+
+            showStatus('duplicateResults', '🔍 正在执行重复检测...', 'warning');
+
+            try {
+                duplicateResults = await debugAI.detectDuplicateQuestions(newQuestions, currentQuestions);
+                
+                if (duplicateResults.length === 0) {
+                    showStatus('duplicateResults', '✅ 未发现重复题目', 'success');
+                } else {
+                    showStatus('duplicateResults', 
+                        `⚠️ 发现 ${duplicateResults.length} 个可能重复的题目`, 'warning');
+                    
+                    document.getElementById('duplicateResults').innerHTML += `
+                        <div style="margin-top: 15px;">
+                            ${duplicateResults.map(dup => {
+                                const newQ = newQuestions.find(q => q.id === dup.newId);
+                                const existingQ = currentQuestions.find(q => q.id === dup.existingId);
+                                
+                                return `
+                                    <div class="duplicate-result">
+                                        <h4>相似度: ${Math.round(dup.similarity * 100)}%</h4>
+                                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px;">
+                                            <div>
+                                                <h5 style="color: #28a745;">已存在题目:</h5>
+                                                <p><strong>ID:</strong> ${dup.existingId}</p>
+                                                <p><strong>标题:</strong> ${existingQ ? existingQ.title : '未找到'}</p>
+                                                <p><strong>内容:</strong> ${existingQ ? existingQ.content : '未找到'}</p>
+                                            </div>
+                                            <div>
+                                                <h5 style="color: #007bff;">新导入题目:</h5>
+                                                <p><strong>ID:</strong> ${dup.newId}</p>
+                                                <p><strong>标题:</strong> ${newQ ? newQ.title : '未找到'}</p>
+                                                <p><strong>内容:</strong> ${newQ ? newQ.content : '未找到'}</p>
+                                            </div>
+                                        </div>
+                                        ${dup.reason ? `<p><strong>相似原因:</strong> ${dup.reason}</p>` : ''}
+                                    </div>
+                                `;
+                            }).join('')}
+                        </div>
+                    `;
+                }
+
+                // 显示调试信息
+                document.getElementById('debugInfo').innerHTML = `
+                    <h3>调试信息</h3>
+                    <pre>${JSON.stringify({
+                        currentQuestionsCount: currentQuestions.length,
+                        newQuestionsCount: newQuestions.length,
+                        duplicateResultsCount: duplicateResults.length,
+                        duplicateResults: duplicateResults
+                    }, null, 2)}</pre>
+                `;
+
+            } catch (error) {
+                showStatus('duplicateResults', `❌ 检测失败: ${error.message}`, 'error');
+                console.error('重复检测错误:', error);
+            }
+        }
+
+        // 页面加载时自动加载现有题库
+        window.onload = function() {
+            loadCurrentQuestions();
+        };
+    </script>
+</body>
+</html>

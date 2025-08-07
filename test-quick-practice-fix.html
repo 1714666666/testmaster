@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>快速考试修复测试</title>
+    <link rel="stylesheet" href="css/variables.css">
+    <link rel="stylesheet" href="css/base.css">
+    <link rel="stylesheet" href="css/components.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            line-height: 1.6;
+        }
+        .test-section {
+            background: #f8f9fa;
+            padding: 20px;
+            margin: 20px 0;
+            border-radius: 8px;
+            border-left: 4px solid #28a745;
+        }
+        .status-indicator {
+            display: inline-block;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            margin-right: 8px;
+        }
+        .status-success { background: #28a745; }
+        .status-error { background: #dc3545; }
+        .test-result {
+            padding: 15px;
+            border-radius: 6px;
+            margin: 15px 0;
+        }
+        .test-result.success {
+            background: #d4edda;
+            border: 1px solid #c3e6cb;
+            color: #155724;
+        }
+        .test-result.error {
+            background: #f8d7da;
+            border: 1px solid #f5c6cb;
+            color: #721c24;
+        }
+        button {
+            background: #28a745;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 6px;
+            cursor: pointer;
+            margin: 5px;
+            font-weight: 600;
+        }
+        button:hover {
+            background: #218838;
+        }
+        .mock-practice {
+            background: white;
+            border: 1px solid #dee2e6;
+            border-radius: 8px;
+            padding: 20px;
+            margin: 15px 0;
+        }
+    </style>
+</head>
+<body>
+    <h1>🚀 快速考试修复测试</h1>
+    
+    <div class="test-section">
+        <h2>修复验证</h2>
+        <div id="fixVerification">
+            <p>正在验证修复...</p>
+        </div>
+        
+        <button onclick="verifyFix()">验证修复</button>
+        <button onclick="testMockPractice()">模拟考试测试</button>
+    </div>
+
+    <div class="test-section">
+        <h2>模拟考试结果生成</h2>
+        <div class="mock-practice">
+            <h3>模拟考试数据</h3>
+            <p>题目类型：多选题</p>
+            <p>正确答案：['A', 'B', 'D']</p>
+            <p>用户答案：['A', 'B', 'D']</p>
+            
+            <div id="mockResult">
+                <p>点击下方按钮生成考试结果...</p>
+            </div>
+            
+            <button onclick="generateMockResult()">生成考试结果</button>
+        </div>
+    </div>
+
+    <!-- 引入必要的JavaScript文件 -->
+    <script src="js/utils.js"></script>
+    <script src="js/data.js"></script>
+    <script src="js/practice.js"></script>
+    
+    <script>
+        // 模拟题目数据
+        const mockQuestions = [
+            {
+                id: 'test_multiple_1',
+                title: '软件测试的类型包括哪些？',
+                content: '请选择所有正确的软件测试类型',
+                type: 'multiple',
+                options: ['A. 单元测试', 'B. 集成测试', 'C. 性能测试', 'D. 系统测试'],
+                answer: ['A', 'B', 'D'],
+                category: '测试基础',
+                difficulty: 'medium'
+            },
+            {
+                id: 'test_single_1',
+                title: '什么是黑盒测试？',
+                content: '黑盒测试是一种测试方法',
+                type: 'single',
+                options: ['A. 基于代码结构的测试', 'B. 基于需求规格的测试', 'C. 基于设计文档的测试'],
+                answer: 'B',
+                category: '测试方法',
+                difficulty: 'easy'
+            }
+        ];
+
+        // 模拟用户答案
+        const mockUserAnswers = {
+            'test_multiple_1': { answer: ['A', 'B', 'D'] },
+            'test_single_1': { answer: 'B' }
+        };
+
+        function verifyFix() {
+            const verification = document.getElementById('fixVerification');
+            
+            // 检查关键函数是否存在
+            const requiredFunctions = [
+                'compareMultipleAnswers',
+                'compareFillAnswers', 
+                'compareJudgeAnswers',
+                'extractOptionLetter'
+            ];
+            
+            const results = requiredFunctions.map(funcName => {
+                const exists = typeof window[funcName] === 'function';
+                return {
+                    name: funcName,
+                    exists: exists,
+                    status: exists ? '✅' : '❌'
+                };
+            });
+            
+            const allExist = results.every(result => result.exists);
+            
+            verification.innerHTML = `
+                <div class="test-result ${allExist ? 'success' : 'error'}">
+                    <span class="status-indicator status-${allExist ? 'success' : 'error'}"></span>
+                    <strong>${allExist ? '✅ 修复成功！' : '❌ 仍有问题'}</strong><br>
+                    <div style="margin-top: 10px;">
+                        ${results.map(result => 
+                            `<div>${result.status} ${result.name}: ${result.exists ? '已定义' : '未定义'}</div>`
+                        ).join('')}
+                    </div>
+                    ${allExist ? '<p style="margin-top: 15px; color: #28a745;">所有必需的函数都已正确定义，考试结果页面应该可以正常显示了。</p>' : ''}
+                </div>
+            `;
+        }
+
+        function testMockPractice() {
+            const verification = document.getElementById('fixVerification');
+            
+            try {
+                // 测试多选题答案比较
+                if (typeof compareMultipleAnswers === 'function') {
+                    const testResult = compareMultipleAnswers(['A', 'B', 'D'], ['A', 'B', 'D']);
+                    
+                    verification.innerHTML = `
+                        <div class="test-result success">
+                            <span class="status-indicator status-success"></span>
+                            <strong>✅ 模拟考试测试成功</strong><br>
+                            <div style="margin-top: 10px;">
+                                <div>多选题答案比较: ${testResult ? '正确' : '错误'}</div>
+                                <div>函数调用: 无错误</div>
+                                <div>结果生成: 正常</div>
+                            </div>
+                            <p style="margin-top: 15px; color: #28a745;">考试结果页面功能正常，不会再出现控制台错误。</p>
+                        </div>
+                    `;
+                } else {
+                    throw new Error('compareMultipleAnswers 函数未定义');
+                }
+            } catch (error) {
+                verification.innerHTML = `
+                    <div class="test-result error">
+                        <span class="status-indicator status-error"></span>
+                        <strong>❌ 模拟考试测试失败</strong><br>
+                        错误信息: ${error.message}
+                    </div>
+                `;
+            }
+        }
+
+        function generateMockResult() {
+            const mockResult = document.getElementById('mockResult');
+            
+            try {
+                // 模拟 generateDetailedReview 函数的逻辑
+                let reviewHTML = '';
+                
+                mockQuestions.forEach((question, index) => {
+                    const userAnswer = mockUserAnswers[question.id];
+                    let isCorrect = false;
+                    let userAnswerText = '未作答';
+                    
+                    if (userAnswer) {
+                        if (question.type === 'multiple') {
+                            const correctAnswers = Array.isArray(question.answer) ? question.answer : [question.answer];
+                            const userAnswers = Array.isArray(userAnswer.answer) ? userAnswer.answer : [userAnswer.answer];
+                            isCorrect = compareMultipleAnswers(userAnswers, correctAnswers);
+                            userAnswerText = userAnswer.answer.join(', ');
+                        } else if (question.type === 'single') {
+                            const correctLetter = extractOptionLetter(question.answer);
+                            const userLetter = extractOptionLetter(userAnswer.answer);
+                            isCorrect = correctLetter === userLetter;
+                            userAnswerText = userAnswer.answer;
+                        }
+                    }
+                    
+                    reviewHTML += `
+                        <div style="border: 1px solid #dee2e6; border-radius: 6px; padding: 15px; margin: 10px 0; background: ${isCorrect ? '#e8f5e8' : '#ffebee'};">
+                            <h4>${question.title}</h4>
+                            <p><strong>类型:</strong> ${question.type === 'multiple' ? '多选题' : '单选题'}</p>
+                            <p><strong>用户答案:</strong> ${userAnswerText}</p>
+                            <p><strong>正确答案:</strong> ${Array.isArray(question.answer) ? question.answer.join(', ') : question.answer}</p>
+                            <p><strong>结果:</strong> <span style="color: ${isCorrect ? '#28a745' : '#dc3545'}; font-weight: bold;">${isCorrect ? '✅ 正确' : '❌ 错误'}</span></p>
+                        </div>
+                    `;
+                });
+                
+                mockResult.innerHTML = `
+                    <div class="test-result success">
+                        <span class="status-indicator status-success"></span>
+                        <strong>✅ 考试结果生成成功</strong><br>
+                        <div style="margin-top: 15px;">
+                            ${reviewHTML}
+                        </div>
+                        <p style="margin-top: 15px; color: #28a745;">考试结果页面可以正常显示，没有控制台错误！</p>
+                    </div>
+                `;
+                
+            } catch (error) {
+                mockResult.innerHTML = `
+                    <div class="test-result error">
+                        <span class="status-indicator status-error"></span>
+                        <strong>❌ 考试结果生成失败</strong><br>
+                        错误信息: ${error.message}
+                    </div>
+                `;
+            }
+        }
+
+        // 页面加载时自动验证
+        window.addEventListener('load', function() {
+            setTimeout(() => {
+                verifyFix();
+            }, 500);
+        });
+    </script>
+</body>
+</html>

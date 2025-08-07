@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TestMaster - 软件测试刷题平台</title>
+    
+    <!-- External Libraries -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
+    
+    <!-- Custom Styles -->
+    <link rel="stylesheet" href="css/variables.css">
+    <link rel="stylesheet" href="css/base.css">
+    <link rel="stylesheet" href="css/components.css">
+    <link rel="stylesheet" href="css/responsive.css">
+    <link rel="stylesheet" href="css/ai-features.css">
+</head>
+<body>
+    <!-- Header -->
+    <header class="header">
+        <div class="container">
+            <div class="header-content">
+                <a href="#" class="logo">
+                    <i class="fas fa-bug"></i>
+                    TestMaster
+                </a>
+                
+                <nav class="nav-tabs">
+                    <button class="nav-tab active" onclick="showTab('dashboard')">
+                        <i class="fas fa-home"></i>
+                        首页
+                    </button>
+                    <button class="nav-tab" onclick="showTab('import')">
+                        <i class="fas fa-upload"></i>
+                        导入题库
+                    </button>
+                    <button class="nav-tab" onclick="showTab('browse')">
+                        <i class="fas fa-list"></i>
+                        题库浏览
+                    </button>
+                    <button class="nav-tab" onclick="showTab('practice')">
+                        <i class="fas fa-edit"></i>
+                        开始考试
+                    </button>
+                    <button class="nav-tab" onclick="showTab('review')">
+                        <i class="fas fa-history"></i>
+                        错题回顾
+                    </button>
+                    <button class="nav-tab" onclick="showTab('stats')">
+                        <i class="fas fa-chart-bar"></i>
+                        学习统计
+                    </button>
+                    <button class="nav-tab" onclick="showTab('manage')">
+                        <i class="fas fa-cog"></i>
+                        数据管理
+                    </button>
+                </nav>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main>
+        <div class="container">
+            <div class="main-content">
+                <!-- 首页 Dashboard -->
+                <div id="dashboard" class="tab-content active">
+                    <div class="page-header">
+                        <h1 class="page-title">学习概览</h1>
+                        <p class="page-subtitle">追踪您的学习进度，掌握知识点分布，持续提升测试技能</p>
+                    </div>
+
+                    <div class="stats-grid-single-row">
+                        <div class="stat-card">
+                            <i class="fas fa-database stat-icon"></i>
+                            <div class="stat-number" id="totalQuestions">0</div>
+                            <div class="stat-label">题库总数</div>
+                        </div>
+                        <div class="stat-card">
+                            <i class="fas fa-check-circle stat-icon"></i>
+                            <div class="stat-number" id="answeredQuestions">0</div>
+                            <div class="stat-label">已答题数</div>
+                        </div>
+                        <div class="stat-card">
+                            <i class="fas fa-percentage stat-icon"></i>
+                            <div class="stat-number" id="correctRate">0%</div>
+                            <div class="stat-label">正确率</div>
+                        </div>
+                        <div class="stat-card">
+                            <i class="fas fa-calendar-alt stat-icon"></i>
+                            <div class="stat-number" id="studyDays">0</div>
+                            <div class="stat-label">学习天数</div>
+                        </div>
+                    </div>
+
+                    <!-- 学习概览和使用指南并排显示 -->
+                    <div class="dashboard-row">
+                        <!-- 学习概览部分 -->
+                        <div class="card dashboard-overview">
+                            <h3 style="margin-bottom: var(--spacing-lg); color: var(--text-primary);">快速开始</h3>
+                            <div style="display: flex; gap: var(--spacing-md); flex-wrap: wrap; justify-content: center; margin-bottom: var(--spacing-lg);">
+                                <button class="btn btn-primary btn-large" onclick="showTab('practice')">
+                                    <i class="fas fa-play"></i>
+                                    开始考试
+                                </button>
+                                <button class="btn btn-secondary btn-large" onclick="showTab('import')">
+                                    <i class="fas fa-upload"></i>
+                                    导入题库
+                                </button>
+                                <button class="btn btn-secondary btn-large" onclick="showTab('stats')">
+                                    <i class="fas fa-chart-line"></i>
+                                    查看统计
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- 使用指南部分 -->
+                        <div class="card dashboard-guide">
+                            <h3 style="margin-bottom: var(--spacing-lg); color: var(--text-primary);">使用指南</h3>
+                            <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: var(--spacing-sm);">
+                                <div style="padding: var(--spacing-sm); background: var(--secondary-color); border-radius: var(--radius-md);">
+                                    <div style="color: var(--primary-color); margin-bottom: var(--spacing-xs);">
+                                        <i class="fas fa-upload" style="font-size: 1.2rem;"></i>
+                                    </div>
+                                    <h5 style="margin-bottom: var(--spacing-xs); font-size: 0.9rem;">导入题库</h5>
+                                    <p style="color: var(--text-secondary); font-size: 0.8rem;">支持多种格式</p>
+                                </div>
+                                <div style="padding: var(--spacing-sm); background: var(--secondary-color); border-radius: var(--radius-md);">
+                                    <div style="color: var(--primary-color); margin-bottom: var(--spacing-xs);">
+                                        <i class="fas fa-play" style="font-size: 1.2rem;"></i>
+                                    </div>
+                                    <h5 style="margin-bottom: var(--spacing-xs); font-size: 0.9rem;">开始考试</h5>
+                                    <p style="color: var(--text-secondary); font-size: 0.8rem;">选择分类难度</p>
+                                </div>
+                                <div style="padding: var(--spacing-sm); background: var(--secondary-color); border-radius: var(--radius-md);">
+                                    <div style="color: var(--primary-color); margin-bottom: var(--spacing-xs);">
+                                        <i class="fas fa-history" style="font-size: 1.2rem;"></i>
+                                    </div>
+                                    <h5 style="margin-bottom: var(--spacing-xs); font-size: 0.9rem;">错题回顾</h5>
+                                    <p style="color: var(--text-secondary); font-size: 0.8rem;">巩固知识点</p>
+                                </div>
+                                <div style="padding: var(--spacing-sm); background: var(--secondary-color); border-radius: var(--radius-md);">
+                                    <div style="color: var(--primary-color); margin-bottom: var(--spacing-xs);">
+                                        <i class="fas fa-chart-bar" style="font-size: 1.2rem;"></i>
+                                    </div>
+                                    <h5 style="margin-bottom: var(--spacing-xs); font-size: 0.9rem;">学习统计</h5>
+                                    <p style="color: var(--text-secondary); font-size: 0.8rem;">查看学习数据</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 导入题库 -->
+                <div id="import" class="tab-content">
+                    <div class="page-header">
+                        <h1 class="page-title">导入题库</h1>
+                        <p class="page-subtitle">支持JSON、CSV、Excel格式，轻松导入您的题目数据</p>
+                    </div>
+
+                    <div class="import-section" id="dropZone">
+                        <div style="margin-bottom: var(--spacing-lg);">
+                            <i class="fas fa-cloud-upload-alt" style="font-size: 4rem; color: var(--primary-light); margin-bottom: var(--spacing-md);"></i>
+                            <h3 style="color: var(--text-primary); margin-bottom: var(--spacing-sm);">拖拽文件到此处</h3>
+                            <p style="color: var(--text-secondary); margin-bottom: var(--spacing-lg);">或点击选择文件</p>
+                        </div>
+                        <button class="btn btn-primary btn-large" onclick="document.getElementById('fileInput').click()">
+                            <i class="fas fa-file-upload"></i>
+                            选择文件
+                        </button>
+                        <input type="file" id="fileInput" class="file-input" accept=".json,.csv,.xlsx" onchange="handleFileSelect(event)">
+                    </div>
+
+                    <div class="card">
+                        <h3 style="color: var(--text-primary); margin-bottom: var(--spacing-lg); text-align: center;">
+                            <i class="fas fa-info-circle"></i> 支持的文件格式
+                        </h3>
+                        
+                        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: var(--spacing-lg); margin-bottom: var(--spacing-xl);">
+                            <div style="background: var(--secondary-color); padding: var(--spacing-lg); border-radius: var(--radius-lg); text-align: center;">
+                                <i class="fas fa-code" style="font-size: 2.5rem; color: var(--primary-color); margin-bottom: var(--spacing-md);"></i>
+                                <h4 style="margin-bottom: var(--spacing-sm);">JSON 格式</h4>
+                                <p style="color: var(--text-secondary); font-size: 0.9rem;">结构化数据格式，支持复杂题目类型和元数据</p>
+                            </div>
+                            <div style="background: var(--secondary-color); padding: var(--spacing-lg); border-radius: var(--radius-lg); text-align: center;">
+                                <i class="fas fa-table" style="font-size: 2.5rem; color: var(--primary-color); margin-bottom: var(--spacing-md);"></i>
+                                <h4 style="margin-bottom: var(--spacing-sm);">CSV 格式</h4>
+                                <p style="color: var(--text-secondary); font-size: 0.9rem;">表格数据格式，便于批量编辑和管理</p>
+                            </div>
+                            <div style="background: var(--secondary-color); padding: var(--spacing-lg); border-radius: var(--radius-lg); text-align: center;">
+                                <i class="fas fa-file-excel" style="font-size: 2.5rem; color: var(--primary-color); margin-bottom: var(--spacing-md);"></i>
+                                <h4 style="margin-bottom: var(--spacing-sm);">Excel 格式</h4>
+                                <p style="color: var(--text-secondary); font-size: 0.9rem;">支持.xlsx文件，保持原有格式和公式</p>
+                            </div>
+                        </div>
+                        
+                        <div style="background: var(--secondary-color); padding: var(--spacing-lg); border-radius: var(--radius-lg);">
+                            <h4 style="color: var(--primary-color); margin-bottom: var(--spacing-md);"><i class="fas fa-code"></i> JSON 格式示例</h4>
+                            <pre style="background: white; padding: var(--spacing-md); border-radius: var(--radius-md); font-size: 0.8em; overflow-x: auto; line-height: 1.4; border: 1px solid var(--border-color);">
+[
+  {
+    "title": "什么是边界值测试？",
+    "content": "边界值测试是一种黑盒测试技术",
+    "type": "single",
+    "options": ["A. 白盒测试", "B. 黑盒测试", "C. 灰盒测试"],
+    "answer": "B",
+    "explanation": "边界值测试是黑盒测试的一种",
+    "category": "功能测试",
+    "difficulty": "easy",
+    "tags": ["边界值", "黑盒测试"]
+  }
+]</pre>
+                        </div>
+                    </div>
+
+                    <div style="text-align: center; margin-top: var(--spacing-xl);">
+                        <button class="btn btn-secondary" onclick="downloadTemplate('json')">
+                            <i class="fas fa-download"></i> 下载JSON模板
+                        </button>
+                        <button class="btn btn-secondary" onclick="downloadTemplate('csv')">
+                            <i class="fas fa-download"></i> 下载CSV模板
+                        </button>
+                    </div>
+
+                    <div id="importResult" style="display: none; margin-top: var(--spacing-lg);"></div>
+                </div>
+
+                <!-- 其他页面内容将在后续文件中添加 -->
+                <div id="browse" class="tab-content">
+                    <div class="page-header">
+                        <h1 class="page-title">题库浏览</h1>
+                        <p class="page-subtitle">浏览所有题目，支持分类筛选和关键词搜索</p>
+                    </div>
+                    <div id="browseContent">
+                        <!-- 内容将通过JavaScript动态加载 -->
+                    </div>
+                </div>
+
+                <div id="practice" class="tab-content">
+                    <div class="page-header">
+                        <h1 class="page-title">开始考试</h1>
+                        <p class="page-subtitle">选择考试范围，开始您的测试之旅</p>
+                    </div>
+                    <div id="practiceContent">
+                        <!-- 内容将通过JavaScript动态加载 -->
+                    </div>
+                </div>
+
+                <div id="review" class="tab-content">
+                    <div class="page-header">
+                        <h1 class="page-title">错题回顾</h1>
+                        <p class="page-subtitle">复习错题，巩固知识点，提高答题准确率</p>
+                    </div>
+                    <div id="reviewContent">
+                        <!-- 内容将通过JavaScript动态加载 -->
+                    </div>
+                </div>
+
+                <div id="stats" class="tab-content">
+                    <div class="page-header">
+                        <h1 class="page-title">学习统计</h1>
+                        <p class="page-subtitle">详细的学习数据分析，帮助您了解学习进度和薄弱环节</p>
+                    </div>
+                    <div id="statsContent">
+                        <!-- 内容将通过JavaScript动态加载 -->
+                    </div>
+                </div>
+
+                <div id="manage" class="tab-content">
+                    <div class="page-header">
+                        <h1 class="page-title">数据管理</h1>
+                        <p class="page-subtitle">备份、恢复和管理您的学习数据</p>
+                    </div>
+                    <div id="manageContent">
+                        <!-- 内容将通过JavaScript动态加载 -->
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- JavaScript Modules -->
+    <script src="js/utils.js"></script>
+    <script src="js/data.js"></script>
+    <script src="js/import.js"></script>
+    <script src="js/practice.js"></script>
+    <script src="js/ai-service.js"></script>
+    <script src="js/ai-content-management.js"></script>
+    <script src="js/ai-features.js"></script>
+    <script src="js/app.js"></script>
+</body>
+</html>
